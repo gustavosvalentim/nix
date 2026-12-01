@@ -8,11 +8,11 @@
 ## Git
 
 - Make sure the `main` checkout is up-to-date, if not, run `git fetch && git pull`.
-- Reuse the worktree for the task branch if one exists. Otherwise, create a task worktree rather than editing `main` or switching branches in the primary checkout.
-- Prefix branches with its type `feat/`, `fix/`, `chore/`, or `refactor/` (for example, `feat/categories`).
-- Commit only when asked. Use Conventional Commits for commit messages.
 - Worktrees are stored in `~/.herdr/worktrees/{repo-name}/{branch-name}`
+- Prefix branches with its type `feat/`, `fix/`, `chore/`, or `refactor/` (for example, `feat/categories`).
+- Reuse the worktree for the task branch if one exists. Otherwise, create a task worktree rather than editing `main` or switching branches in the primary checkout.
 - Rebase your changes onto the base branch before pushing. Make sure there are no conflicts.
+- Commit only when asked. Use Conventional Commits for commit messages.
 
 ## Workflow
 
