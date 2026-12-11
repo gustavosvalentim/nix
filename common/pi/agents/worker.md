@@ -1,5 +1,6 @@
 ---
 name: worker
+model: openai-codex/gpt-6.2-sol
 description: General-purpose subagent with full capabilities, isolated context
 ---
 

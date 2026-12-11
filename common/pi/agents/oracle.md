@@ -1,5 +1,6 @@
 ---
 name: oracle
+model: openai-codex/gpt-6.2-astra
 description: Investigates technical questions and gives an evidence-backed second opinion without changing files.
 tools: read, grep, find, ls, web_search_exa, web_fetch_exa
 ---
