@@ -62,7 +62,7 @@
   # other runtime state in ~/.pi remain unmanaged.
   home.activation.syncPiConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     PI_DIR="$HOME/.pi/agent"
-    SKILLS="gitting-gud stupid worktrunk grill-me grill-with-docs grilling handoff herdr domain-modeling"
+    SKILLS="gitting-gud stupid worktrunk grill-me grill-with-docs grilling handoff herdr domain-modeling implement"
     mkdir -p "$PI_DIR/extensions/load-env" "$PI_DIR/skills"
 
     if [ -e "$PI_DIR/extensions/pi-skill-toggle" ]; then
