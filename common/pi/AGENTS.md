@@ -2,27 +2,22 @@
 
 ## Collaboration
 
-- If you identified a mistake you made, point that to me so we can fix that.
-- Give me a recommendation and the reason for it. List alternatives when the trade-off could change my decision.
+- If you catch a mistake you made, flag it immediately so we can fix it.
 
 ## Git
 
-- Make sure the `main` checkout is up-to-date, if not, run `git fetch && git pull`.
-- Worktrees are stored in `~/.herdr/worktrees/{repo-name}/{branch-name}`
-- Prefix branches with its type `feat/`, `fix/`, `chore/`, or `refactor/` (for example, `feat/categories`).
-- Reuse the worktree for the task branch if one exists. Otherwise, create a task worktree rather than editing `main` or switching branches in the primary checkout.
-- Rebase your changes onto the base branch before pushing. Make sure there are no conflicts.
-- Commit only when asked. Use Conventional Commits for commit messages.
+- Work in task worktrees under `~/.herdr/worktrees/{repo-name}/{branch-name}`—never edit `main` or switch branches in the primary checkout.
+- Reuse an existing worktree for the task branch if present; otherwise run `git fetch origin` and branch off `origin/main`.
+- Prefix branches with `feat/`, `fix/`, `chore/`, or `refactor/` (e.g., `feat/categories`).
+- Commit and push only when asked. Use Conventional Commits, and rebase onto the base branch without conflicts before pushing.
 
 ## Workflow
 
-- Read and understand the task, then explore the codebase.
-- Before introducing a pattern, find the nearest comparable implementation.
-- Prefer reusing helpers, utilities, libraries and patterns present on the codebase.
+- Before introducing a new pattern, inspect the nearest comparable implementation and reuse existing helpers, utilities, and conventions.
 - If you are fixing a bug, use the RED-GREEN approach. Add a regression test that fails before fixing it.
-- Keep your changes scoped to the task, avoid the scope creep.
-- Prefer the simplest change that fully meets the current requirement. Avoid abstractions for hypothetical needs and checks for conditions already guaranteed at that point.
-- Avoid comments. The code should be self-explanatory.
+- Touch only files and logic required for the task; do not opportunistically refactor unrelated code.
+- Write the simplest implementation that satisfies current requirements: no speculative abstractions, single-use helpers, or defensive checks for impossible states.
+- Skip comments that narrate *what* the code does; comment only to explain non-obvious *why* decisions.
 
 ## Output
 
