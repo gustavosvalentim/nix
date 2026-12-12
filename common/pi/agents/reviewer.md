@@ -1,6 +1,6 @@
 ---
 name: reviewer
-model: openai-codex/gpt-6.2-astra
+model: openai-codex/gpt-6.3-astra
 description: Code review specialist for quality and security analysis
 tools: read, grep, find, ls, bash
 ---
