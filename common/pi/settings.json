@@ -2,7 +2,7 @@
   "lastChangelogVersion": "0.85.1",
   "theme": "dark",
   "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-6.2-astra",
+  "defaultModel": "gpt-6.3-astra",
   "defaultThinkingLevel": "medium",
   "packages": [
     "npm:@upstash/context7-pi",
@@ -11,12 +11,12 @@
     "npm:pi-compact-tools",
     "npm:pi-chat-bubbles",
     "npm:@narumitw/pi-usage",
-    "npm:pi-context-view"
+    "npm:pi-context-view",
+    "npm:@juicesharp/rpiv-ask-user-question"
   ],
   "hideThinkingBlock": true,
   "enabledModels": [
-    "openai-codex/gpt-6.2-astra",
-    "openai-codex/gpt-6.2-sol",
+    "openai-codex/gpt-6.3-astra",
     "openai-codex/gpt-6-luna"
   ],
   "collapseChangelog": true,
