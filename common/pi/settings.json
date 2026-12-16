@@ -11,8 +11,7 @@
     "npm:pi-compact-tools",
     "npm:pi-chat-bubbles",
     "npm:@narumitw/pi-usage",
-    "npm:pi-context-view",
-    "npm:@juicesharp/rpiv-ask-user-question"
+    "npm:pi-context-view"
   ],
   "hideThinkingBlock": true,
   "enabledModels": [
