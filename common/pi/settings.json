@@ -12,7 +12,8 @@
     "npm:pi-chat-bubbles",
     "npm:@narumitw/pi-usage",
     "npm:pi-context-view",
-    "npm:@tintinweb/pi-subagents"
+    "npm:@tintinweb/pi-subagents",
+    "npm:@mrclrchtr/supi-ask-user"
   ],
   "hideThinkingBlock": true,
   "enabledModels": [
