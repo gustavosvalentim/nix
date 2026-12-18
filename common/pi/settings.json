@@ -13,7 +13,7 @@
     "npm:@narumitw/pi-usage",
     "npm:pi-context-view",
     "npm:@tintinweb/pi-subagents",
-    "npm:@mrclrchtr/supi-ask-user"
+    "npm:pi-ask-user"
   ],
   "hideThinkingBlock": true,
   "enabledModels": [
