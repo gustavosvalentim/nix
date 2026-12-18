@@ -3,7 +3,7 @@
   "theme": "dark",
   "defaultProvider": "openai-codex",
   "defaultModel": "gpt-6.3-astra",
-  "defaultThinkingLevel": "medium",
+  "defaultThinkingLevel": "high",
   "packages": [
     "npm:@upstash/context7-pi",
     "npm:@plannotator/pi-extension",
@@ -17,7 +17,8 @@
   "hideThinkingBlock": true,
   "enabledModels": [
     "openai-codex/gpt-6.3-astra",
-    "openai-codex/gpt-6-luna"
+    "openai-codex/gpt-6-luna",
+    "openai-codex/gpt-6.2-sol"
   ],
   "collapseChangelog": true,
   "terminal": {
