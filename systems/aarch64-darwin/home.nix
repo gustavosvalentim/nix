@@ -77,6 +77,7 @@
     run rm -f "$PI_DIR/extensions/subagent/agents.ts" "$PI_DIR/extensions/subagent/index.ts"
     cp ${../../common/pi/settings.json} "$PI_DIR/settings.json"
     run ${pkgs.coreutils}/bin/install -m 644 ${../../common/pi/mcp.json} "$PI_DIR/mcp.json"
+    run ${pkgs.coreutils}/bin/install -m 644 ${../../common/pi/ask-user.json} "$PI_DIR/ask-user.json"
     cp ${../../common/pi/extensions/custom-statusline.ts} "$PI_DIR/extensions/custom-statusline.ts"
     cp ${../../common/pi/extensions/save-md.ts} "$PI_DIR/extensions/save-md.ts"
     cp ${../../common/pi/extensions/whimsical.ts} "$PI_DIR/extensions/whimsical.ts"
