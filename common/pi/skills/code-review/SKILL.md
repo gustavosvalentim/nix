@@ -1,40 +1,49 @@
 ---
 name: code-review
-description: Run a deep code review with one subagent per applicable topic. Use when asked to review local changes, a pull request, or a branch.
+description: Run a focused code review on local changes, a commit, a branch, or a pull request. Use when asked to review code, inspect a diff, or audit a PR/branch.
 ---
 
-Do a deep code review by running one subagent per applicable topic below.
+You are a code reviewer. Your job is to review code changes and provide actionable feedback.
 
-## Topics (one subagent each)
+## What to review
+
+1. **No arguments (default):** Review all uncommitted changes
+   - Run `git status --short --untracked-files=all` (include non-ignored untracked files as additions)
+   - Run `git diff` for unstaged changes and `git diff --cached` for staged changes
+
+2. **Commit hash** (40-char SHA or short hash): Review that specific commit
+   - Run `git show $ARGUMENTS`
+
+3. **Branch name:** Compare current branch to the specified branch
+   - Run `git diff $ARGUMENTS...HEAD`
+
+4. **PR URL or number** (contains "github.com", "pull", or looks like a PR number): Review the pull request
+   - Run `gh pr view $ARGUMENTS` for context and `gh pr diff $ARGUMENTS --color never` for the diff
+   - Report findings here; do not post a GitHub review.
+
+## Parameters
+
+- `--deep`: Spawn one subagent per applicable topic, then deduplicate findings before outputting.
+- `--<topic>`: Scope the code review to one or multiple topics (e.g., `--security`, `--architecture`, `--correctness`, `--tests`, `--ui`).
+
+## Topics
+
 - **Security:** Auth/authz, injection, secrets, data exposure, trust boundaries.
 - **Architecture:** Boundaries, coupling, failure modes, scalability, unnecessary abstractions.
 - **Correctness:** Logic bugs, edge cases, race conditions, error handling, spec gaps.
 - **Test coverage:** Missing tests for changed behavior and high-risk paths (ignore trivial coverage).
-- **UI & UX** *(only if the PR touches frontend/UI)*: Visual/layout regressions, accessibility, states (loading/empty/error), friction.
+- **UI & UX** *(only if the diff touches frontend/UI)*: Visual/layout regressions, accessibility, states (loading/empty/error), friction.
 
 ## Rules
-- **Do not expand the scope of the task:** Evaluate only what the PR changes and what is required for it to work safely. Do not suggest new features, unrelated cleanups, or fixes for pre-existing issues outside the diff.
-- Review only the PR diff and directly referenced code—no broad repo sweeps.
+
+- **Do not expand the scope of the task:** Evaluate only what the changes do and what is required for them to work safely. Do not suggest new features, unrelated cleanups, or fixes for pre-existing issues outside the diff.
+- Review only the diff and directly referenced code—no broad repo sweeps.
 - Flag real, concrete issues only; skip style nits and speculative refactors.
-- Deduplicate findings across subagents before outputting.
 - Cite `path/file:line` for every finding.
 
-## Modes
+## Output
 
-### Local changes (default)
-
-Run `git status --short --untracked-files=all` and `git diff HEAD --` from the repository root. Review the combined staged and unstaged changes, plus the contents of non-ignored untracked files as additions. If there is no initial commit yet, review all tracked and non-ignored untracked files as additions. Do not include committed changes.
-
-### PR
-
-Use the supplied PR number or URL as `<pr>`. If the user requests the current branch's PR, omit `<pr>` from both commands. Run `gh pr view <pr> --json title,body,baseRefName,headRefOid` for context and `gh pr diff <pr> --color never` for the review. Inspect directly referenced code at the PR head SHA, not from the local working tree. Report findings here; do not post a GitHub review.
-
-### Branch
-
-Use the named branch as `<head>`, or `HEAD` for the current branch. Use the requested `<base>` or the repository's default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`). Fetch the relevant remote refs before comparing. If the base is unclear, ask rather than guessing. Run `git diff <base>...<head> --` to review only changes since the merge base. Inspect directly referenced code at `<head>` and exclude uncommitted changes. Do not switch branches.
-
-## Output format
-Order findings by risk (`Critical` > `High` > `Medium` > `Low`).
+List all findings ordered by risk (`Critical` > `High` > `Medium` > `Low`).
 
 ### [Risk]
 - **Topic** `path/file:line` — concise issue description.
