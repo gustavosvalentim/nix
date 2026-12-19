@@ -6,8 +6,9 @@
 
 ## Git
 
+- Use conventional commits messages.
 - Prefix branches with `feat/`, `fix/`, `chore/`, or `refactor/` (e.g., `feat/categories`).
-- Commit and push only when asked. Use Conventional Commits, and rebase onto the base branch without conflicts before pushing.
+- Never run destructive git commands (`push --force`, `rm`).
 
 ## Writing code
 
