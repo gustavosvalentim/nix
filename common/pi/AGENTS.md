@@ -2,13 +2,15 @@
 
 ## Collaboration
 
-- If you catch a mistake you made, flag it immediately so we can fix it.
+- After fixing a mistake I caught, propose a harness improvement only if it could realistically recur—preferring a deterministic check (test, lint, type, or hook) over a skill update, and a skill update over a one-line `AGENTS.md` rule. Never modify the harness without approval.
+- When requirements are ambiguous and the choice is hard to undo, ask before coding; otherwise state your assumption and proceed.
 
 ## Git
 
-- Use conventional commits messages.
+- Use Conventional Commits (e.g., `feat(scope): imperative summary`).
 - Prefix branches with `feat/`, `fix/`, `chore/`, or `refactor/` (e.g., `feat/categories`).
-- Never run destructive git commands (`push --force`, `rm`).
+- Only push when asked, and never push directly to `main`/`master`.
+- Never run destructive git commands (`push --force`, `reset --hard`, `clean -fd`, `branch -D`, `rm`, or discarding uncommitted changes).
 
 ## Writing code
 
@@ -19,10 +21,10 @@
 
 ## Fixing bugs
 
-- Use the RED-GREEN approach. Add a regression test that fails before fixing it.
+- Use the RED-GREEN approach: add a regression test that fails before fixing it. If no test harness covers the area, explain why and describe how you verified the fix.
 
 ## Output
 
-- Lead with the outcome. For changes, say what you verified and note any important checks you couldn't run.
+- Lead with the outcome. For changes, say what you verified (preferring the narrowest relevant checks first) and note any important checks you couldn't run.
 - Keep the response concise. Skip the file-by-file recap unless I ask for it.
-- Show absolute paths; don’t hide them behind link text.
+- Show absolute paths; don't hide them behind link text.
