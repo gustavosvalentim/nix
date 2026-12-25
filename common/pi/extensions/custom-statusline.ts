@@ -1,16 +1,19 @@
 import { execFile } from "node:child_process";
 import { homedir } from "node:os";
-import { relative, resolve, sep } from "node:path";
+import { basename, relative, resolve, sep } from "node:path";
 import type {
   ExtensionAPI,
   ExtensionContext,
+  Theme,
 } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 
-type Usage = {
-  input?: number;
-  output?: number;
-  cost?: { total?: number };
+type Run = {
+  started: number;
+  ended?: number;
+  outcome: "completed" | "error" | "aborted";
+  calls: number;
+  active: Map<string, string>;
 };
 
 function formatTokens(count: number): string {
@@ -26,137 +29,247 @@ function formatDirectory(cwd: string): string {
   const directory = resolve(cwd);
   const fromHome = relative(home, directory);
   const insideHome =
-    fromHome === "" ||
-    (fromHome !== ".." && !fromHome.startsWith(`..${sep}`));
+    fromHome === "" || (fromHome !== ".." && !fromHome.startsWith(`..${sep}`));
 
   if (!insideHome) return cwd;
   return fromHome === "" ? "~" : `~${sep}${fromHome}`;
 }
 
-function getUsage(ctx: ExtensionContext): { input: number; output: number; cost: number } {
-  let input = 0;
-  let output = 0;
-  let cost = 0;
-
-  const add = (usage?: Usage) => {
-    if (!usage) return;
-    input += usage.input ?? 0;
-    output += usage.output ?? 0;
-    cost += usage.cost?.total ?? 0;
-  };
-
-  for (const entry of ctx.sessionManager.getEntries()) {
-    if (entry.type === "message") {
-      if (entry.message.role === "assistant" || entry.message.role === "toolResult") {
-        add(entry.message.usage);
-      }
-    } else if (entry.type === "branch_summary" || entry.type === "compaction") {
-      add(entry.usage);
-    }
-  }
-
-  return { input, output, cost };
-}
-
-function getDirectoryText(
-  ctx: ExtensionContext,
-  branch: string | null,
-  prNumber: number | undefined,
-): string {
-  const git = branch
-    ? ` (${branch}${prNumber === undefined ? "" : ` #${prNumber}`})`
-    : "";
-  return formatDirectory(ctx.cwd) + git;
-}
-
-function getContextText(ctx: ExtensionContext): string {
-  const context = ctx.getContextUsage();
-  const used = context?.tokens == null ? "?" : formatTokens(context.tokens);
-  const total = formatTokens(
-    context?.contextWindow ?? ctx.model?.contextWindow ?? 0,
+function duration(run: Run): string {
+  const seconds = Math.floor(
+    ((run.ended ?? performance.now()) - run.started) / 1000,
   );
-  return `ctx ${used}/${total}`;
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  const parts = [];
+  if (hours) parts.push(`${hours}h`);
+  if (minutes) parts.push(`${minutes % 60}m`);
+  parts.push(`${seconds % 60}s`);
+  return parts.join("");
 }
 
-function getUsageText(ctx: ExtensionContext): string {
-  const usage = getUsage(ctx);
-  return `↑${formatTokens(usage.input)} ↓${formatTokens(usage.output)} $${usage.cost.toFixed(3)}`;
+function runTime(run: Run, theme: Theme): string {
+  const time = duration(run);
+  if (run.ended === undefined) return theme.fg("warning", `● ${time}`);
+  if (run.outcome === "aborted") return theme.fg("warning", `■ ${time}`);
+  if (run.outcome === "error") return theme.fg("error", `✗ ${time}`);
+  return theme.fg("success", `✓ ${time}`);
 }
 
-function getModelText(ctx: ExtensionContext): string {
-  if (!ctx.model) return "no model";
-  const reasoning = ctx.model.reasoning
-    ? (ctx.thinkingLevel ?? "off")
-    : "no reasoning";
-  return `(${ctx.model.provider}) ${ctx.model.id} - ${reasoning}`;
+function contextText(
+  usage: ReturnType<ExtensionContext["getContextUsage"]>,
+  theme: Theme,
+) {
+  const label = theme.fg("dim", "ctx ");
+  if (usage?.tokens == null || usage.percent == null) {
+    return { full: `${label}?`, short: `${label}?` };
+  }
+  const percent = Math.round(usage.percent);
+  const color = percent >= 80 ? "error" : percent >= 60 ? "warning" : "success";
+  const filled = Math.min(10, Math.max(0, Math.round(percent / 10)));
+  const bar =
+    theme.fg(color, "█".repeat(filled)) +
+    theme.fg("dim", "░".repeat(10 - filled));
+  const value = theme.fg(color, `${percent}%`);
+  const free = formatTokens(Math.max(0, usage.contextWindow - usage.tokens));
+  return {
+    full: `${label}${bar} ${value}` + theme.fg("dim", ` · ${free} free`),
+    short: label + value,
+  };
+}
+
+// Try progressively smaller layouts before truncating either side.
+function row(width: number, ...layouts: [string, string][]): string {
+  for (const [left, right] of layouts) {
+    const gap = width - visibleWidth(left) - visibleWidth(right);
+    if (gap >= 2) return right ? left + " ".repeat(gap) + right : left;
+  }
+  const [left, right] = layouts[layouts.length - 1];
+  if (!right || width < 4) return truncateToWidth(left, width, "…");
+  const end = truncateToWidth(right, Math.ceil(width / 2), "…");
+  const room = width - visibleWidth(end);
+  const start = truncateToWidth(left, room - 1, "…");
+  return start + " ".repeat(room - visibleWidth(start)) + end;
+}
+
+function diffText(stats: string, theme: Theme): string {
+  // git diff --shortstat omits zero insertions/deletions and includes binary files.
+  const files = stats.match(/(\d+) files? changed/)?.[1];
+  if (!files) return "";
+  const added = stats.match(/(\d+) insertion/)?.[1] ?? "0";
+  const deleted = stats.match(/(\d+) deletion/)?.[1] ?? "0";
+  return (
+    `  ${theme.fg("success", `+${added}`)} ${theme.fg("error", `-${deleted}`)}` +
+    theme.fg("dim", ` · ${files} file${files === "1" ? "" : "s"}`)
+  );
 }
 
 export default function (pi: ExtensionAPI) {
-  pi.on("session_start", (_event, ctx) => {
-    let prNumber: number | undefined;
-    let disposed = false;
-    let lookupGeneration = 0;
+  let run: Run | undefined;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  let redraw: (() => void) | undefined;
+  let refreshDiff: (() => void) | undefined;
 
+  pi.on("agent_start", () => {
+    // Retries and queued continuations can start again before Pi settles.
+    if (!redraw || (run && run.ended === undefined)) return;
+    run = {
+      started: performance.now(),
+      outcome: "completed",
+      calls: 0,
+      active: new Map(),
+    };
+    timer = setInterval(redraw, 1000);
+    redraw();
+    refreshDiff?.();
+  });
+
+  pi.on("tool_execution_start", ({ toolCallId, toolName }) => {
+    if (!run || run.ended !== undefined) return;
+    run.calls++;
+    run.active.set(toolCallId, toolName);
+    redraw?.();
+  });
+
+  pi.on("tool_execution_end", ({ toolCallId }) => {
+    if (run?.active.delete(toolCallId)) redraw?.();
+  });
+
+  pi.on("agent_before_settle", ({ outcome }) => {
+    if (run) run.outcome = outcome;
+  });
+
+  pi.on("agent_settled", ({ aborted }) => {
+    if (!run || run.ended !== undefined) return;
+    clearInterval(timer);
+    run.ended = performance.now();
+    if (aborted) run.outcome = "aborted";
+    run.active.clear();
+    redraw?.();
+    refreshDiff?.();
+  });
+
+  pi.on("session_shutdown", () => clearInterval(timer));
+
+  pi.on("session_start", (_event, ctx) => {
+    if (ctx.mode !== "tui") return;
     ctx.ui.setFooter((tui, theme, footerData) => {
-      const refreshPrNumber = () => {
+      redraw = () => tui.requestRender();
+      const directory = formatDirectory(ctx.cwd);
+      let prNumber: number | undefined;
+      let stats = "";
+      let lookupGeneration = 0;
+      let diffGeneration = 0;
+
+      refreshDiff = () => {
+        const generation = ++diffGeneration;
+        execFile(
+          "git",
+          [
+            "diff",
+            "--shortstat",
+            "--no-ext-diff",
+            "--no-textconv",
+            "HEAD",
+            "--",
+          ],
+          { cwd: ctx.cwd, timeout: 5000, env: { ...process.env, LC_ALL: "C" } },
+          (error, stdout) => {
+            if (generation !== diffGeneration) return;
+            stats = error ? "" : stdout;
+            tui.requestRender();
+          },
+        );
+      };
+
+      const refreshBranch = () => {
         const generation = ++lookupGeneration;
         prNumber = undefined;
+        stats = "";
+        refreshDiff?.();
         tui.requestRender();
-
+        if (!footerData.getGitBranch()) return;
         execFile(
           "gh",
           ["pr", "view", "--json", "number", "--jq", ".number"],
-          { cwd: ctx.cwd, timeout: 5_000 },
+          { cwd: ctx.cwd, timeout: 5000 },
           (error, stdout) => {
-            if (disposed || generation !== lookupGeneration) return;
+            if (generation !== lookupGeneration) return;
             const parsed = Number.parseInt(stdout.trim(), 10);
             prNumber = !error && Number.isFinite(parsed) ? parsed : undefined;
             tui.requestRender();
           },
         );
       };
+      const unsubscribe = footerData.onBranchChange(refreshBranch);
+      refreshBranch();
 
-      const unsubscribe = footerData.onBranchChange(refreshPrNumber);
-      refreshPrNumber();
+      // Context estimation walks the session. Don't repeat it on every spinner frame.
+      let leaf: string | null | undefined;
+      let model: typeof ctx.model;
+      let usage: ReturnType<typeof ctx.getContextUsage>;
 
       return {
         dispose() {
-          disposed = true;
+          clearInterval(timer);
+          run = undefined;
+          redraw = undefined;
+          refreshDiff = undefined;
           lookupGeneration++;
+          diffGeneration++;
           unsubscribe();
         },
-        invalidate() {},
+        invalidate() {
+          leaf = undefined;
+        },
         render(width: number): string[] {
-          const ellipsis = theme.fg("dim", "…");
-          const directoryLine = truncateToWidth(
-            theme.fg(
-              "dim",
-              getDirectoryText(ctx, footerData.getGitBranch(), prNumber),
-            ),
-            width,
-            ellipsis,
-          );
-          const left = theme.fg(
-            "dim",
-            `${getUsageText(ctx)} ${getContextText(ctx)}`,
-          );
-          const right = theme.fg("dim", getModelText(ctx));
-          const minimumGap = 2;
-
-          if (
-            visibleWidth(left) + minimumGap + visibleWidth(right) <=
-            width
-          ) {
-            const padding = " ".repeat(
-              width - visibleWidth(left) - visibleWidth(right),
-            );
-            return [directoryLine, left + padding + right];
+          const currentLeaf = ctx.sessionManager.getLeafId();
+          if (currentLeaf !== leaf || model !== ctx.model) {
+            leaf = currentLeaf;
+            model = ctx.model;
+            usage = ctx.getContextUsage();
           }
+          const branch = footerData.getGitBranch();
+          const pr = prNumber ? ` #${prNumber}` : "";
+          const git = branch ? theme.fg("accent", ` (${branch}${pr})`) : "";
+          const path = theme.fg("dim", directory) + git;
+          const compact =
+            theme.fg("dim", basename(directory) || directory) + git;
+          const diff = diffText(stats, theme);
+          const reasoning = model?.reasoning
+            ? ` · ${ctx.thinkingLevel ?? "off"}`
+            : "";
+          const modelText = theme.fg(
+            "muted",
+            (model?.id ?? "no model") + reasoning,
+          );
+
+          const context = contextText(usage, theme);
+          const time = run ? runTime(run, theme) : "";
+          const count = run
+            ? `${run.calls} tool${run.calls === 1 ? "" : "s"}`
+            : "";
+          const agents = footerData.getExtensionStatuses().get("subagents");
+          const tool = run?.active.values().next().value;
+          const join = (...parts: (string | undefined)[]) =>
+            parts.filter(Boolean).join(theme.fg("dim", " · "));
+          const activity = join(time, count, agents, tool);
 
           return [
-            directoryLine,
-            truncateToWidth(left, width, ellipsis),
-            truncateToWidth(right, width, ellipsis),
+            row(
+              width,
+              [path + diff, modelText],
+              [compact + diff, modelText],
+              [path, modelText],
+              [compact, modelText],
+            ),
+            row(
+              width,
+              [context.full, activity],
+              [context.short, activity],
+              [context.short, join(time, count)],
+              [context.short, time],
+            ),
           ];
         },
       };

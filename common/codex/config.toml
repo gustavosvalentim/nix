@@ -1,4 +1,4 @@
-model = "gpt-5.5-terra"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "medium"
 model_verbosity = "low"
 personality = "pragmatic"
@@ -6,12 +6,24 @@ personality = "pragmatic"
 approval_policy = "on-request"
 approvals_reviewer = "auto_review"
 
-[features]
-multi_agent = true
-rmcp_client = true
-
 [agents]
-max_threads = 8
+max_concurrent_threads_per_session = 8
 
 [mcp_servers.linear]
 url = "https://mcp.linear.app/mcp"
+
+[[skills.config]]
+path = "~/.agents/skills/plannotator/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "~/.agents/skills/plannotator-annotate/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "~/.agents/skills/plannotator-last/SKILL.md"
+enabled = false
+
+[[skills.config]]
+path = "~/.agents/skills/plannotator-review/SKILL.md"
+enabled = false

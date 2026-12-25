@@ -41,21 +41,42 @@
     fi
   '';
 
-  # Copy Codex config and shared skills to avoid symlinks.
-  home.activation.syncCodexConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    CODEX_DIR="$HOME/.codex"
-    SKILLS="gitting-gud stupid worktrunk domain-modeling grill-me grill-with-docs grilling handoff herdr code-review"
-    mkdir -p "$CODEX_DIR/skills"
+  # Preserve local Codex app settings and project trust across rebuilds.
+  home.activation.syncCodexConfig =
+    let python = pkgs.python3.withPackages (ps: [ ps.tomlkit ]);
+    in lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      CODEX_DIR="$HOME/.codex"
+      SKILLS="gitting-gud stupid worktrunk domain-modeling grill-me grill-with-docs grilling handoff herdr code-review"
+      run mkdir -p "$CODEX_DIR/skills" "$CODEX_DIR/agents"
 
-    rm -f "$CODEX_DIR/config.toml"
-    cp ${../../common/codex/config.toml} "$CODEX_DIR/config.toml"
+      run ${python}/bin/python3 ${../../common/codex/sync-config.py} \
+        ${../../common/codex/config.toml} "$CODEX_DIR/config.toml"
+      run ${pkgs.coreutils}/bin/install -m 644 ${../../common/codex/AGENTS.md} "$CODEX_DIR/AGENTS.md"
+      run ${pkgs.coreutils}/bin/install -m 644 ${../../common/codex/agents/luna-worker.toml} "$CODEX_DIR/agents/luna-worker.toml"
 
-    for skill in $SKILLS; do
-      rm -rf "$CODEX_DIR/skills/$skill"
-      cp -R ${../../common/pi/skills}/$skill "$CODEX_DIR/skills/$skill"
-      chmod -R u+w "$CODEX_DIR/skills/$skill"
-    done
-  '';
+      for skill in $SKILLS; do
+        run rm -rf "$CODEX_DIR/skills/$skill"
+        run cp -R ${../../common/pi/skills}/$skill "$CODEX_DIR/skills/$skill"
+        run chmod -R u+w "$CODEX_DIR/skills/$skill"
+      done
+
+      # Keep personal skills available by name without loading them into context.
+      for skill_dir in "$CODEX_DIR"/skills/* "$HOME"/.agents/skills/*; do
+        [ -f "$skill_dir/SKILL.md" ] || continue
+        case "$(basename "$skill_dir")" in
+          gitting-gud|plannotator|plannotator-*) continue ;;
+        esac
+
+        metadata="$skill_dir/agents/openai.yaml"
+        if [ ! -f "$metadata" ]; then
+          run mkdir -p "$skill_dir/agents"
+          run touch "$metadata"
+        elif [ "$(${pkgs.yq-go}/bin/yq '.policy.allow_implicit_invocation' "$metadata")" = false ]; then
+          continue
+        fi
+        run ${pkgs.yq-go}/bin/yq -i '.policy.allow_implicit_invocation = false' "$metadata"
+      done
+    '';
 
   # Pi mutates settings.json, so deploy managed configuration by copying rather
   # than symlinking it from the Nix store. Credentials, sessions, packages, and
