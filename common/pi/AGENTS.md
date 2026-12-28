@@ -8,7 +8,7 @@
 ## Environment
 
 - Repositories: `~/repos`
-- Worktrees: `~/.herdr/worktrees`
+- Worktrees (Worktrunk): `~/.worktrees/{{owner}}/{{repo}}/{{branch | sanitize}}`
 
 ## Git
 

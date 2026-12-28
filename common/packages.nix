@@ -47,6 +47,12 @@
     zsh = {
       enable = true;
 
+      initContent = ''
+        if command -v wt >/dev/null 2>&1; then
+          eval "$(wt config shell init zsh)"
+        fi
+      '';
+
       oh-my-zsh = {
         enable = true;
         plugins = [
@@ -63,6 +69,7 @@
       };
 
       shellAliases = {
+        "helm@3" = "/opt/homebrew/opt/helm@3/bin/helm";
         tree = "tree --gitignore";
         nixswitch = "sudo darwin-rebuild switch --flake $HOME/.config/nix --print-build-logs --show-trace -vvv";
         nixclear = "nix-collect-garbage -d";
@@ -83,10 +90,10 @@
         user = {
           name = "Gustavo Valentim";
           email = "gustavosvalentim1@gmail.com";
-          init.defaultBranch = "main";
-          push.autoSetupRemote = true;
-          pull.rebase = true;
         };
+        init.defaultBranch = "main";
+        push.autoSetupRemote = true;
+        pull.rebase = true;
       };
       ignores = [ ".DS_Store" ];
     };

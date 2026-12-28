@@ -22,6 +22,8 @@
       "awscli"
       "cowsay"
       "fluxcd/tap/flux"
+      { name = "helm@3"; link = false; }
+      { name = "helm"; link = true; }
       "jundot/omlx/omlx"
       "k9s"
       "kubectl"
