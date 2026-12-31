@@ -14,12 +14,12 @@ url = "https://mcp.linear.app/mcp"
 
 [mcp_servers.kubernetes]
 command = "npx"
-args = ["--yes", "kubernetes-mcp-server@0.2.0", "--config", "/Users/gsv/repos/homelab/.codex/kubernetes-mcp.toml"]
+args = ["--yes", "kubernetes-mcp-server@0.2.0", "--config", "~/repos/homelab/.codex/kubernetes-mcp.toml"]
 startup_timeout_sec = 120
 
 [mcp_servers.kubernetes.env]
-HOMELAB_MCP_KUBECONFIG = "/Users/gsv/.kube/homelab-mcp.yaml"
-KUBECONFIG = "/Users/gsv/.kube/homelab-mcp.yaml"
+HOMELAB_MCP_KUBECONFIG = "~/.kube/config"
+KUBECONFIG = "~/.kube/config"
 
 [mcp_servers.flux]
 command = "go"
@@ -27,8 +27,8 @@ args = ["run", "github.com/controlplaneio-fluxcd/flux-operator/cmd/mcp@v0.38.1",
 startup_timeout_sec = 180
 
 [mcp_servers.flux.env]
-HOMELAB_MCP_KUBECONFIG = "/Users/gsv/.kube/homelab-mcp.yaml"
-KUBECONFIG = "/Users/gsv/.kube/homelab-mcp.yaml"
+HOMELAB_MCP_KUBECONFIG = "~/.kube/config"
+KUBECONFIG = "~/.kube/config"
 
 [mcp_servers.grafana]
 command = "uvx"
@@ -37,7 +37,7 @@ startup_timeout_sec = 120
 
 [mcp_servers.grafana.env]
 GRAFANA_URL = "https://grafana.gsvs.dev"
-GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE = "/Users/gsv/.config/homelab/grafana.token"
+GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE = "~/.config/homelab/grafana.token"
 
 [mcp_servers.gitea]
 command = "go"
@@ -45,7 +45,7 @@ args = ["run", "gitea.com/gitea/gitea-mcp@v1.15.0", "-t", "stdio", "-H", "https:
 startup_timeout_sec = 180
 
 [mcp_servers.gitea.env]
-GITEA_ACCESS_TOKEN_FILE = "/Users/gsv/.config/homelab/gitea.token"
+GITEA_ACCESS_TOKEN_FILE = "~/.config/homelab/gitea.token"
 GOTOOLCHAIN = "go1.27.5"
 
 [[skills.config]]

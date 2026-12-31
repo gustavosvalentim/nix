@@ -18,6 +18,16 @@ managed = tomlkit.parse(source.read_text())
 for skill in managed["skills"]["config"]:
     skill["path"] = str(Path(skill["path"]).expanduser())
 
+for server in managed.get("mcp_servers", {}).values():
+    args = server.get("args", [])
+    for index, arg in enumerate(args):
+        if arg.startswith("~/"):
+            args[index] = str(Path(arg).expanduser())
+    env = server.get("env", {})
+    for key, value in env.items():
+        if value.startswith("~/"):
+            env[key] = str(Path(value).expanduser())
+
 original = target.read_text() if target.exists() else ""
 config = tomlkit.parse(original)
 # Retire settings from the previous Nix template.
