@@ -13,42 +13,47 @@ max_concurrent_threads_per_session = 8
 url = "https://mcp.linear.app/mcp"
 
 [mcp_servers.kubernetes]
-command = "sh"
+command = "/bin/sh"
 args = ["-ec", '''
 test -r "$KUBECONFIG"
 test -r /Users/gsv/repos/homelab/.codex/kubernetes-mcp.toml
-exec kubernetes-mcp-server --config /Users/gsv/repos/homelab/.codex/kubernetes-mcp.toml
+exec /Users/gsv/.local/bin/uvx kubernetes-mcp-server==0.2.0 --config /Users/gsv/repos/homelab/.codex/kubernetes-mcp.toml
 ''']
+startup_timeout_sec = 120
 
 [mcp_servers.kubernetes.env]
 HOMELAB_MCP_KUBECONFIG = "/Users/gsv/.kube/homelab-mcp.yaml"
 KUBECONFIG = "/Users/gsv/.kube/homelab-mcp.yaml"
 
 [mcp_servers.flux]
-command = "sh"
+command = "/bin/sh"
 args = ["-ec", '''
 test -r "$KUBECONFIG"
-exec flux-operator-mcp serve --read-only --mask-secrets
+exec /run/current-system/sw/bin/nix --extra-experimental-features 'nix-command flakes' run github:NixOS/nixpkgs/346dd96ad74dc4457a9db9de4f4f57dab2e5731d#fluxcd-operator-mcp -- serve --read-only --mask-secrets
 ''']
+startup_timeout_sec = 120
 
 [mcp_servers.flux.env]
 HOMELAB_MCP_KUBECONFIG = "/Users/gsv/.kube/homelab-mcp.yaml"
 KUBECONFIG = "/Users/gsv/.kube/homelab-mcp.yaml"
 
 [mcp_servers.grafana]
-command = "mcp-grafana"
-args = ["--transport", "stdio", "--disable-write"]
+command = "/Users/gsv/.local/bin/uvx"
+args = ["mcp-grafana==2.10.0", "--transport", "stdio", "--disable-write"]
+startup_timeout_sec = 120
 
 [mcp_servers.grafana.env]
 GRAFANA_URL = "https://grafana.gsvs.dev"
 GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE = "/Users/gsv/.config/homelab/grafana.token"
 
 [mcp_servers.gitea]
-command = "gitea-mcp"
-args = ["-t", "stdio", "-H", "https://gitea.gsvs.dev", "-r"]
+command = "/Users/gsv/.asdf/installs/golang/1.25.4/go/bin/go"
+args = ["run", "gitea.com/gitea/gitea-mcp@v1.15.0", "-t", "stdio", "-H", "https://gitea.gsvs.dev", "-r"]
+startup_timeout_sec = 180
 
 [mcp_servers.gitea.env]
 GITEA_ACCESS_TOKEN_FILE = "/Users/gsv/.config/homelab/gitea.token"
+GOTOOLCHAIN = "go1.27.5"
 
 [[skills.config]]
 path = "~/.agents/skills/plannotator/SKILL.md"
